@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Ciberfísico de Supervisión Analítica de Cultivos - Aspen La Fragua</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #080b0f;
+            --panel: #0d1117;
+            --panel2: #111820;
+            --border: #1a2d45;
+            --red: #ff3030;
+            --orange: #ff8c00;
+            --green: #00e676;
+            --blue: #29b6f6;
+            --cyan: #00e5ff;
+            --teal: #00d4aa;
+            --text: #d0dce8;
+            --muted: #4a6a8a;
+            --font-hud: 'Orbitron', monospace;
+            --font-body: 'Rajdhani', sans-serif;
+            --font-main: 'Inter', sans-serif;
+        }
+        
+        html, body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            height: 100%;
+            width: 100%;
+            overflow-x: hidden;
+        }
+        
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, rgba(13,17,23,0.95) 0%, rgba(17,24,32,0.9) 100%);
+            padding: 12px 24px;
+            border-bottom: 2px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .navbar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .logo {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid var(--cyan);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .logo img {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+        }
+        
+        .nav-title {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .nav-brand {
+            font-family: var(--font-hud);
+            font-size: 13px;
+            color: var(--cyan);
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+        
+        .nav-subtitle {
+            font-family: var(--font-main);
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 2px;
+            font-weight: 400;
+        }
+        
+        .project-title {
+            font-family: var(--font-main);
+            font-size: 12px;
+            color: var(--text);
+            font-weight: 500;
+            max-width: 380px;
+            line-height: 1.4;
+        }
+        
+        .navbar-right {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+        
+        .status-badge {
+            font-family: var(--font-hud);
+            font-size: 9px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid;
+            letter-spacing: 1px;
+        }
+        
+        .badge-green {
+            color: var(--green);
+            border-color: var(--green);
+            background: rgba(0, 230, 118, 0.08);
+        }
+        
+        .badge-blue {
+            color: var(--blue);
+            border-color: var(--blue);
+            background: rgba(41, 182, 246, 0.08);
+        }
+        
+        .badge-orange {
+            color: var(--orange);
+            border-color: var(--orange);
+            background: rgba(255, 140, 0, 0.08);
+        }
+        
+        .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: blink 2s infinite;
+            margin-right: 6px;
+        }
+        
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+        
+        .time-display {
+            font-family: var(--font-hud);
+            font-size: 10px;
+            color: var(--muted);
+        }
+        
+        .container-main {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 14px;
+            padding: 16px 24px;
+            height: calc(100vh - 74px);
+            overflow-y: auto;
+        }
+        
+        .section-gauges {
+            grid-column: span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .section-charts {
+            grid-column: span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .section-weather {
+            grid-column: span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .section-calendar {
+            grid-column: span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .gauge-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .gauge-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .gauge-title {
+            font-family: var(--font-hud);
+            font-size: 9px;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        
+        .gauge-title.red { color: var(--red); }
+        .gauge-title.blue { color: var(--blue); }
+        .gauge-title.orange { color: var(--orange); }
+        .gauge-title.cyan { color: var(--cyan); }
+        
+        canvas.speedo {
+            display: block;
+            max-width: 100%;
+        }
+        
+        .gauge-value {
+            font-family: var(--font-hud);
+            font-size: 24px;
+            font-weight: 900;
+            margin-top: 6px;
+            line-height: 1;
+        }
+        
+        .gauge-value.red { color: var(--red); }
+        .gauge-value.blue { color: var(--blue); }
+        .gauge-value.orange { color: var(--orange); }
+        .gauge-value.cyan { color: var(--cyan); }
+        
+        .gauge-unit {
+            font-size: 12px;
+            font-weight: 400;
+            margin-left: 3px;
+        }
+        
+        .gauge-sub {
+            font-family: var(--font-hud);
+            font-size: 8px;
+            color: var(--muted);
+            margin-top: 4px;
+            text-align: center;
+        }
+        
+        .mini-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .mini-stat {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .mstat-label {
+            font-family: var(--font-hud);
+            font-size: 8px;
+            color: var(--muted);
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+        
+        .mstat-value {
+            font-family: var(--font-hud);
+            font-size: 14px;
+            font-weight: 700;
+        }
+        
+        .section-title {
+            font-family: var(--font-hud);
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .chart-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .chart-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+        }
+        
+        .chart-label {
+            font-family: var(--font-hud);
+            font-size: 8px;
+            color: var(--muted);
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 100px;
+        }
+        
+        .weather-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .weather-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+        }
+        
+        .weather-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .weather-info {
+            flex: 1;
+        }
+        
+        .weather-temp {
+            font-family: var(--font-hud);
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--orange);
+        }
+        
+        .weather-desc {
+            font-family: var(--font-hud);
+            font-size: 8px;
+            color: var(--muted);
+            margin-top: 2px;
+            letter-spacing: 1px;
+        }
+        
+        .weather-icon {
+            width: 44px;
+            height: 44px;
+        }
+        
+        .weather-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        
+        .wx-item {
+            background: var(--panel2);
+            border-radius: 4px;
+            padding: 6px 8px;
+        }
+        
+        .wx-label {
+            font-family: var(--font-hud);
+            font-size: 7px;
+            color: var(--muted);
+            letter-spacing: 1px;
+        }
+        
+        .wx-value {
+            font-family: var(--font-hud);
+            font-size: 11px;
+            color: var(--text);
+            margin-top: 2px;
+        }
+        
+        .forecast-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        
+        .forecast-label {
+            font-family: var(--font-hud);
+            font-size: 8px;
+            color: var(--muted);
+            width: 40px;
+        }
+        
+        .forecast-track {
+            flex: 1;
+            background: var(--panel2);
+            border-radius: 3px;
+            height: 5px;
+            overflow: hidden;
+        }
+        
+        .forecast-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.8s;
+        }
+        
+        .forecast-value {
+            font-family: var(--font-hud);
+            font-size: 8px;
+            width: 28px;
+            text-align: right;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            margin-bottom: 8px;
+        }
+        
+        .cal-header {
+            font-family: var(--font-hud);
+            font-size: 8px;
+            color: var(--muted);
+            text-align: center;
+            padding: 3px;
+            font-weight: 600;
+        }
+        
+        .cal-day {
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 3px 2px;
+            min-height: 32px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 7px;
+        }
+        
+        .cal-day:hover {
+            border-color: var(--cyan);
+        }
+        
+        .cal-day.today {
+            border-color: var(--cyan);
+            background: rgba(0, 229, 255, 0.08);
+        }
+        
+        .cal-date {
+            font-family: var(--font-hud);
+            color: var(--text);
+            font-weight: 600;
+            line-height: 1;
+        }
+        
+        .cal-temp {
+            color: var(--red);
+            font-size: 7px;
+            margin-top: 1px;
+        }
+        
+        .cal-hum {
+            color: var(--blue);
+            font-size: 7px;
+            margin-top: 1px;
+        }
+        
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .stat-box {
+            background: var(--panel2);
+            border-radius: 4px;
+            padding: 6px 8px;
+        }
+        
+        .stat-label {
+            font-family: var(--font-hud);
+            font-size: 7px;
+            color: var(--muted);
+            letter-spacing: 1px;
+        }
+        
+        .stat-value {
+            font-family: var(--font-hud);
+            font-size: 12px;
+            color: var(--text);
+            margin-top: 2px;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--panel);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--cyan);
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-left">
+            <div class="logo">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect fill='%2300e5ff' x='20' y='40' width='30' height='120' rx='3'/%3E%3Crect fill='%230066cc' x='60' y='60' width='25' height='100' rx='3'/%3E%3Crect fill='%2300aa66' x='100' y='80' width='25' height='80' rx='3'/%3E%3Cpath d='M 50 160 L 80 120 L 110 140 L 140 100' stroke='%2300e5ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='150' cy='140' r='15' fill='%23ff8c00' opacity='0.8'/%3E%3C/svg%3E" alt="Aspen Logo">
+            </div>
+            <div class="nav-title">
+                <div class="nav-brand">ASPEN LA FRAGUA</div>
+                <div class="nav-subtitle">Investigación Agrícola</div>
+            </div>
+            <div class="project-title">
+                Desarrollo de un sistema ciberfísico para la supervisión analítica de cultivos mediante sensores de precisión y protocolos IoT
+            </div>
+        </div>
+        <div class="navbar-right">
+            <span class="status-badge badge-green">
+                <span class="pulse"></span>ONLINE
+            </span>
+            <span class="status-badge badge-blue">5V · DHT22</span>
+            <span class="status-badge badge-orange">ENTERRADO 20cm</span>
+            <span class="time-display" id="timeDisplay">--:--:--</span>
+        </div>
+    </div>
+
+    <div class="container-main">
+        <div class="section-gauges">
+            <div class="section-title">VELOCÍMETROS DE OPERACIÓN</div>
+            <div class="gauge-container">
+                <div class="gauge-card">
+                    <div class="gauge-title red">TEMPERATURA</div>
+                    <canvas class="speedo" id="gaugeTemp" width="180" height="110"></canvas>
+                    <div class="gauge-value red" id="tempVal">--<span class="gauge-unit">°C</span></div>
+                    <div class="gauge-sub" id="tempSub">Rango: 0 – 50 °C</div>
+                </div>
+                <div class="gauge-card">
+                    <div class="gauge-title blue">HUMEDAD RELATIVA</div>
+                    <canvas class="speedo" id="gaugeHum" width="180" height="110"></canvas>
+                    <div class="gauge-value blue" id="humVal">--<span class="gauge-unit">%</span></div>
+                    <div class="gauge-sub" id="humSub">Rango: 0 – 100 %</div>
+                </div>
+            </div>
+            <div class="mini-stats">
+                <div class="mini-stat">
+                    <div class="mstat-label">ÍNDICE CALOR</div>
+                    <div class="mstat-value orange" id="statHI" style="color:var(--orange)">--°C</div>
+                </div>
+                <div class="mini-stat">
+                    <div class="mstat-label">PUNTO ROCÍO</div>
+                    <div class="mstat-value cyan" id="statDew" style="color:var(--cyan)">--°C</div>
+                </div>
+                <div class="mini-stat">
+                    <div class="mstat-label">T MÁX HOY</div>
+                    <div class="mstat-value red" id="statTmax" style="color:var(--red)">--°C</div>
+                </div>
+                <div class="mini-stat">
+                    <div class="mstat-label">H MÁX HOY</div>
+                    <div class="mstat-value blue" id="statHmax" style="color:var(--blue)">--%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-charts">
+            <div class="section-title">HISTORIAL DE MEDICIONES</div>
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-label">Temperatura – últimas 20 lecturas</div>
+                    <div class="chart-container">
+                        <canvas id="chartTemp" role="img" aria-label="Gráfica histórica de temperatura"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-label">Humedad – últimas 20 lecturas</div>
+                    <div class="chart-container">
+                        <canvas id="chartHum" role="img" aria-label="Gráfica histórica de humedad"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-weather">
+            <div class="section-title">CONDICIONES CLIMÁTICAS EN TIEMPO REAL</div>
+            <div class="weather-grid">
+                <div class="weather-card">
+                    <div class="weather-main">
+                        <div class="weather-info">
+                            <div style="font-family:var(--font-hud);font-size:8px;color:var(--cyan);margin-bottom:3px;letter-spacing:1px">NEIVA, HUILA</div>
+                            <div class="weather-temp" id="wxTemp">29°C</div>
+                            <div class="weather-desc" id="wxDesc">PARCIALMENTE NUBLADO</div>
+                        </div>
+                        <svg class="weather-icon" viewBox="0 0 48 48" id="wxIcon">
+                            <circle cx="24" cy="20" r="10" fill="#EF9F27" opacity="0.9"/>
+                            <rect x="4" y="30" width="40" height="10" rx="5" fill="#B4B2A9" opacity="0.6"/>
+                            <rect x="10" y="26" width="28" height="10" rx="5" fill="#D3D1C7" opacity="0.7"/>
+                        </svg>
+                    </div>
+                    <div class="weather-details">
+                        <div class="wx-item"><div class="wx-label">SENSACIÓN</div><div class="wx-value" id="wxFL">31°C</div></div>
+                        <div class="wx-item"><div class="wx-label">HUMEDAD</div><div class="wx-value" id="wxH">72%</div></div>
+                        <div class="wx-item"><div class="wx-label">VIENTO</div><div class="wx-value" id="wxW">12 km/h</div></div>
+                        <div class="wx-item"><div class="wx-label">UV</div><div class="wx-value" id="wxUV">Alto 8</div></div>
+                        <div class="wx-item"><div class="wx-label">PRESIÓN</div><div class="wx-value" id="wxP">958 hPa</div></div>
+                        <div class="wx-item"><div class="wx-label">VISIBILIDAD</div><div class="wx-value" id="wxV">10 km</div></div>
+                    </div>
+                </div>
+                <div class="weather-card">
+                    <div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">
+                        <div style="font-family:var(--font-hud);font-size:8px;color:var(--cyan);letter-spacing:1px" id="tmrDate">PRONÓSTICO MAÑANA</div>
+                        <div style="font-family:var(--font-hud);font-size:9px;color:var(--text);margin-top:2px;font-weight:600" id="tmrDesc">LLUVIAS DISPERSAS</div>
+                    </div>
+                    <div style="font-family:var(--font-hud);font-size:10px;margin-bottom:8px">
+                        <span style="color:var(--blue)">24°</span> — <span style="color:var(--red)">33°</span>
+                    </div>
+                    <div class="forecast-bar">
+                        <span class="forecast-label" style="color:var(--red)">TEMP</span>
+                        <div class="forecast-track"><div class="forecast-fill" id="fbT" style="background:var(--red);width:66%"></div></div>
+                        <span class="forecast-value" style="color:var(--red)" id="fbTv">33°C</span>
+                    </div>
+                    <div class="forecast-bar">
+                        <span class="forecast-label" style="color:var(--blue)">HUME</span>
+                        <div class="forecast-track"><div class="forecast-fill" id="fbH" style="background:var(--blue);width:80%"></div></div>
+                        <span class="forecast-value" style="color:var(--blue)" id="fbHv">80%</span>
+                    </div>
+                    <div class="forecast-bar">
+                        <span class="forecast-label" style="color:var(--orange)">LLUV</span>
+                        <div class="forecast-track"><div class="forecast-fill" id="fbR" style="background:var(--orange);width:60%"></div></div>
+                        <span class="forecast-value" style="color:var(--orange)" id="fbRv">60%</span>
+                    </div>
+                    <div class="forecast-bar">
+                        <span class="forecast-label" style="color:var(--cyan)">VIEN</span>
+                        <div class="forecast-track"><div class="forecast-fill" id="fbW" style="background:var(--cyan);width:35%"></div></div>
+                        <span class="forecast-value" style="color:var(--cyan)" id="fbWv">18km/h</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-calendar">
+            <div class="section-title">CALENDARIO · RANGO ESTADÍSTICO MENSUAL</div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <div class="stats-row">
+                <div class="stat-box">
+                    <div class="stat-label">T PROMEDIO</div>
+                    <div class="stat-value" id="statAvgT" style="color:var(--red)">--°C</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">H PROMEDIO</div>
+                    <div class="stat-value" id="statAvgH" style="color:var(--blue)">--%</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">DATOS HOY</div>
+                    <div class="stat-value" id="statCount" style="color:var(--teal)">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MAX_POINTS = 20;
+        let tempHistory = [], humHistory = [], labels = [];
+        let reading = 0, tMax = -999, hMax = -999;
+        let chartTemp, chartHum;
+        const calendarData = {};
+
+        function drawSpeedometer(canvasId, value, min, max, primaryColor, dangerColor) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+            
+            const cx = W / 2, cy = H - 8, R = Math.min(W, H * 1.8) * 0.38;
+            const startAngle = Math.PI, endAngle = 0;
+            const percentage = Math.max(0, Math.min(1, (value - min) / (max - min)));
+            const valueAngle = startAngle + percentage * Math.PI;
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, startAngle, endAngle);
+            ctx.strokeStyle = '#1a2d45';
+            ctx.lineWidth = 12;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            if (percentage < 0.6) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, R, startAngle, valueAngle);
+                ctx.strokeStyle = primaryColor;
+                ctx.lineWidth = 12;
+                ctx.stroke();
+            } else if (percentage < 0.8) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, R, startAngle, startAngle + 0.6 * Math.PI);
+                ctx.strokeStyle = primaryColor;
+                ctx.lineWidth = 12;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cx, cy, R, startAngle + 0.6 * Math.PI, valueAngle);
+                ctx.strokeStyle = dangerColor;
+                ctx.lineWidth = 12;
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(cx, cy, R, startAngle, startAngle + 0.6 * Math.PI);
+                ctx.strokeStyle = primaryColor;
+                ctx.lineWidth = 12;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cx, cy, R, startAngle + 0.6 * Math.PI, startAngle + 0.8 * Math.PI);
+                ctx.strokeStyle = dangerColor;
+                ctx.lineWidth = 12;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cx, cy, R, startAngle + 0.8 * Math.PI, valueAngle);
+                ctx.strokeStyle = '#ff1a1a';
+                ctx.lineWidth = 12;
+                ctx.stroke();
+            }
+
+            for (let i = 0; i <= 10; i++) {
+                const angle = startAngle + (i / 10) * Math.PI;
+                const ix = cx + Math.cos(angle) * R;
+                const iy = cy + Math.sin(angle) * R;
+                const ox = cx + Math.cos(angle) * (R - 16);
+                const oy = cy + Math.sin(angle) * (R - 16);
+                ctx.beginPath();
+                ctx.moveTo(ix, iy);
+                ctx.lineTo(ox, oy);
+                ctx.strokeStyle = i % 5 === 0 ? '#4a6a8a' : '#1e3a55';
+                ctx.lineWidth = i % 5 === 0 ? 2 : 1;
+                ctx.stroke();
+            }
+
+            for (let i = 0; i <= 4; i++) {
+                const angle = startAngle + (i / 4) * Math.PI;
+                const lx = cx + Math.cos(angle) * (R - 24);
+                const ly = cy + Math.sin(angle) * (R - 24);
+                const label = (min + ((max - min) * i) / 4).toFixed(0);
+                ctx.fillStyle = '#4a6a8a';
+                ctx.font = 'bold 7px Orbitron, monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, lx, ly);
+            }
+
+            const needleX = cx + Math.cos(valueAngle) * (R - 18);
+            const needleY = cy + Math.sin(valueAngle) * (R - 18);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(needleX, needleY);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+        }
+
+        function initCharts() {
+            const config = {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 300 },
+                plugins: { legend: { display: false } },
+                elements: { point: { radius: 1.5 }, line: { tension: 0.4, borderWidth: 1.2 } },
+                scales: {
+                    x: { ticks: { font: { family: 'Orbitron, monospace', size: 7 }, color: '#4a6a8a' }, grid: { color: 'rgba(26,45,69,0.5)' } },
+                    y: { ticks: { font: { family: 'Orbitron, monospace', size: 7 }, color: '#4a6a8a' }, grid: { color: 'rgba(26,45,69,0.5)' } }
+                }
+            };
+
+            chartTemp = new Chart(document.getElementById('chartTemp'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'T', data: [], borderColor: '#ff3030', backgroundColor: 'rgba(255,48,48,0.1)', fill: true }] },
+                options: { ...config, scales: { ...config.scales, y: { ...config.scales.y, ticks: { ...config.scales.y.ticks, callback: v => v.toFixed(1) + '°' } } } }
+            });
+
+            chartHum = new Chart(document.getElementById('chartHum'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'H', data: [], borderColor: '#29b6f6', backgroundColor: 'rgba(41,182,246,0.1)', fill: true }] },
+                options: { ...config, scales: { ...config.scales, y: { ...config.scales.y, ticks: { ...config.scales.y.ticks, callback: v => v.toFixed(1) + '%' } } } }
+            });
+        }
+
+        function heatIndex(T, H) {
+            const c1 = -8.784, c2 = 1.611, c3 = 2.339, c4 = -0.146, c5 = -0.01231, c6 = -0.01642, c7 = 0.00222, c8 = 0.000725, c9 = -0.00000358;
+            return c1 + c2 * T + c3 * H + c4 * T * H + c5 * T * T + c6 * H * H + c7 * T * T * H + c8 * T * H * H + c9 * T * T * H * H;
+        }
+
+        function dewPoint(T, H) {
+            const a = 17.27, b = 237.7;
+            const alpha = (a * T / (b + T)) + Math.log(H / 100);
+            return (b * alpha) / (a - alpha);
+        }
+
+        function pushReading(T, H) {
+            reading++;
+            const now = new Date();
+            const dayKey = now.toISOString().slice(0, 10);
+            if (!calendarData[dayKey]) calendarData[dayKey] = { temps: [], hums: [] };
+            calendarData[dayKey].temps.push(T);
+            calendarData[dayKey].hums.push(H);
+
+            const ts = now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            labels.push(ts);
+            tempHistory.push(T);
+            humHistory.push(H);
+
+            if (labels.length > MAX_POINTS) {
+                labels.shift();
+                tempHistory.shift();
+                humHistory.shift();
+            }
+
+            if (T > tMax) tMax = T;
+            if (H > hMax) hMax = H;
+
+            chartTemp.data.labels = [...labels];
+            chartTemp.data.datasets[0].data = [...tempHistory];
+            chartTemp.update();
+            chartHum.data.labels = [...labels];
+            chartHum.data.datasets[0].data = [...humHistory];
+            chartHum.update();
+
+            drawSpeedometer('gaugeTemp', T, 0, 50, '#00c853', '#ff6d00');
+            drawSpeedometer('gaugeHum', H, 0, 100, '#29b6f6', '#ff6d00');
+
+            document.getElementById('tempVal').innerHTML = T.toFixed(1) + '<span class="gauge-unit">°C</span>';
+            document.getElementById('humVal').innerHTML = H.toFixed(1) + '<span class="gauge-unit">%</span>';
+            document.getElementById('tempSub').textContent = 'Min ' + Math.min(...tempHistory).toFixed(1) + ' · Max ' + Math.max(...tempHistory).toFixed(1) + '°C';
+            document.getElementById('humSub').textContent = 'Min ' + Math.min(...humHistory).toFixed(1) + ' · Max ' + Math.max(...humHistory).toFixed(1) + '%';
+            document.getElementById('statHI').textContent = heatIndex(T, H).toFixed(1) + '°C';
+            document.getElementById('statDew').textContent = dewPoint(T, H).toFixed(1) + '°C';
+            document.getElementById('statTmax').textContent = tMax.toFixed(1) + '°C';
+            document.getElementById('statHmax').textContent = hMax.toFixed(1) + '%';
+
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const now = new Date();
+            const year = now.getFullYear(), month = now.getMonth();
+            const days = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+            const firstDay = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const today = now.getDate();
+
+            let html = '';
+            days.forEach(d => html += `<div class="cal-header">${d}</div>`);
+
+            for (let i = 0; i < firstDay; i++) html += '<div style="background:transparent;border:none"></div>';
+
+            for (let d = 1; d <= totalDays; d++) {
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const isToday = d === today;
+                const data = calendarData[dateKey];
+                let tLine = '', hLine = '';
+
+                if (data && data.temps.length) {
+                    const tAvg = data.temps.reduce((a, b) => a + b, 0) / data.temps.length;
+                    const hAvg = data.hums.reduce((a, b) => a + b, 0) / data.hums.length;
+                    tLine = `<div class="cal-temp">${tAvg.toFixed(0)}°</div>`;
+                    hLine = `<div class="cal-hum">${hAvg.toFixed(0)}%</div>`;
+                } else if (d < today) {
+                    const fT = (20 + Math.sin(d * 0.4) * 6 + Math.random() * 2).toFixed(0);
+                    const fH = (60 + Math.cos(d * 0.3) * 15 + Math.random() * 5).toFixed(0);
+                    tLine = `<div class="cal-temp">${fT}°</div>`;
+                    hLine = `<div class="cal-hum">${fH}%</div>`;
+                }
+
+                html += `<div class="cal-day ${isToday ? 'today' : ''}">
+                    <div class="cal-date">${d}</div>
+                    ${tLine}${hLine}
+                </div>`;
+            }
+
+            document.getElementById('calendarGrid').innerHTML = html;
+
+            const allTemps = Object.values(calendarData).flatMap(d => d.temps);
+            const allHums = Object.values(calendarData).flatMap(d => d.hums);
+            if (allTemps.length) {
+                const avgT = allTemps.reduce((a, b) => a + b, 0) / allTemps.length;
+                const avgH = allHums.reduce((a, b) => a + b, 0) / allHums.length;
+                document.getElementById('statAvgT').textContent = avgT.toFixed(1) + '°C';
+                document.getElementById('statAvgH').textContent = avgH.toFixed(1) + '%';
+            }
+
+            const todayData = calendarData[now.toISOString().slice(0, 10)];
+            document.getElementById('statCount').textContent = (todayData ? todayData.temps.length : 0) + ' lecturas';
+        }
+
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('es-CO');
+        }
+
+        function generateReading() {
+            const T = +(18 + Math.random() * 14 + Math.sin(reading * 0.31) * 3).toFixed(1);
+            const H = +(48 + Math.random() * 30 + Math.cos(reading * 0.22) * 8).toFixed(1);
+            return { T, H };
+        }
+
+        initCharts();
+        renderCalendar();
+        updateTime();
+
+        for (let i = 0; i < 8; i++) {
+            const { T, H } = generateReading();
+            pushReading(T, H);
+        }
+
+        setInterval(() => {
+            const { T, H } = generateReading();
+            pushReading(T, H);
+        }, 3000);
+
+        setInterval(updateTime, 1000);
+    </script>
+</body>
+</html>
